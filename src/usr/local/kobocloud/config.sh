@@ -9,3 +9,6 @@ then
 else
     . $KC_HOME/config_kobo.sh
 fi
+
+# created by a service script when a remote folder cannot be listed
+SyncErrorFlag="$Logs/syncError.flag"

@@ -117,6 +117,11 @@ To delete files from library when they are no longer in the remote server:
 
 The next time the Kobo is connected to the internet, it will delete any files (it will not delete directories) that are not in the remote server.
 
+To avoid losing data, nothing is deleted when:
+
+- a remote folder could not be listed, or no remote file was found (for example because the connection dropped, or the share link stopped working): the deletion is skipped until the next successful sync;
+- the file is inside a `.sdr` directory: this is where KOReader keeps the reading progress, bookmarks and settings of each book.
+
 
 ## Usage
 
