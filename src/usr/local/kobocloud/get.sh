@@ -17,6 +17,10 @@ if grep -q "^REMOVE_DELETED$" $UserConfig; then
 	echo "$Lib/filesList.log" > "$Lib/filesList.log"
 fi
 
+# a service script creates this file when it cannot list a remote folder;
+# REMOVE_DELETED is then skipped for this run
+rm -f "$SyncErrorFlag"
+
 
 if [ "$TEST" = "" ]
 then
@@ -90,7 +94,15 @@ for item in *; do
   if [ "$item" = "*" ]; then
     continue
   fi
-	if [ -d "$item" ]; then 
+	if [ -d "$item" ]; then
+		# never touch reader sidecar directories (KOReader keeps the
+		# reading progress and annotations of a book in "<book>.sdr")
+		case "$item" in
+			*.sdr)
+				echo "$item is a sidecar directory, keeping"
+				continue
+				;;
+		esac
 		(cd -- "$item" && recursiveUpdateFiles)
 	elif grep -Fq "$item" "$Lib/filesList.log"; then
 		echo "$item found"
@@ -102,10 +114,25 @@ done
 }
 
 if grep -q "^REMOVE_DELETED$" $UserConfig; then
-	cd "$Lib"
-	echo "Matching remote server"
-	recursiveUpdateFiles
+	# count the remote files that are really in the library: a listing that
+	# went wrong must not be taken for an empty remote folder
+	listedFiles=0
+	while read listedFile; do
+		if [ "$listedFile" != "$Lib/filesList.log" ] && [ -f "$listedFile" ]; then
+			listedFiles=$(($listedFiles + 1))
+		fi
+	done < "$Lib/filesList.log"
+	if [ -f "$SyncErrorFlag" ]; then
+		echo "A remote folder could not be listed: not deleting anything this time"
+	elif [ "$listedFiles" -eq 0 ]; then
+		echo "No remote files were found: not deleting anything this time"
+	else
+		cd "$Lib"
+		echo "Matching remote server"
+		recursiveUpdateFiles
+	fi
 fi
+rm -f "$SyncErrorFlag"
 
 #list file in lib dir after sync
 echo "New Library list"

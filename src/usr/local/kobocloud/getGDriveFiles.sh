@@ -9,7 +9,17 @@ outDir="$2"
 find_files() #function to find all files in the folder 
 {
 
-$CURL -k -L --silent "https://drive.google.com/drive/folders/$1" |
+folderPage="/tmp/kobocloud-gdrive-$1.html"
+$CURL -k -L --silent --fail -o "$folderPage" "https://drive.google.com/drive/folders/$1"
+if [ $? -ne 0 ] || [ ! -s "$folderPage" ]; then
+    # tell get.sh that the listing is incomplete, so that it does not delete local files
+    echo "Could not list Google Drive folder $1" >&2
+    touch "$SyncErrorFlag"
+    rm -f "$folderPage"
+    return
+fi
+
+cat "$folderPage" |
 grep -Eo "\\\x5b\\\x22[^\\\]*\\\x22,\\\x5b\\\x22$1\\\x22\\\x5d,\\\x22.{1,250}\\\x22,\\\x22[^\\\]*\\\/[^\\\]*" |
 sed 's/\\\x/\\\\\x/g' |
 while read entry
@@ -24,6 +34,7 @@ do
         echo "$2$entryName|$entryCode"
     fi
 done
+rm -f "$folderPage"
 }
 
 # get directory listing

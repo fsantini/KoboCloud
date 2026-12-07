@@ -85,6 +85,9 @@ then
     mkdir -p "$Lib/01"
     touch "$Lib/delete_me.epub"
     touch "$Lib/01/delete_me.epub"
+    # reader sidecar files (e.g. KOReader progress) must survive
+    mkdir -p "$Lib/01/keep_me.sdr"
+    touch "$Lib/01/keep_me.sdr/metadata.epub.lua"
 fi
 if [ "$NO_CURL_VERBOSE" = true ]
 then
@@ -102,6 +105,13 @@ then
         exit 1
     else
         echo "Files deleted successfully"
+    fi
+    if [ ! -f "$Lib/01/keep_me.sdr/metadata.epub.lua" ]
+    then
+        echo "Sidecar files deleted!"
+        exit 1
+    else
+        echo "Sidecar files kept"
     fi
 fi
         
